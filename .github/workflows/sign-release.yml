@@ -1,0 +1,53 @@
+name: Sign private Media Hub candidate
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Private candidate Actions run ID
+        required: true
+      candidate_digest:
+        description: Exact sha256 digest of the unsigned Actions artifact
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release-signing
+  cancel-in-progress: false
+jobs:
+  sign:
+    if: github.repository_id == '1488165819' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor_id == '167715327' && github.triggering_actor == 'MYNTAX107' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release-signing
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the selected candidate without executing private code
+        env:
+          SOURCE_READ_TOKEN: ${{ secrets.SOURCE_READ_TOKEN }}
+          SOURCE_WORKFLOW_SHA256: ${{ vars.SOURCE_WORKFLOW_SHA256 }}
+          RELEASE_CHANNELS: ${{ vars.RELEASE_CHANNELS }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          CANDIDATE_DIGEST: ${{ inputs.candidate_digest }}
+        run: python3 -I sign_candidate.py verify
+      - name: Sign verified manifests
+        env:
+          TRANSFER_SIGNING_KEY: ${{ secrets.TRANSFER_SIGNING_KEY }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: python3 -I sign_candidate.py sign
+      - name: Remove private candidate
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/candidate"
+      - name: Return only detached signatures
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: detached-signatures
+          path: |
+            ${{ runner.temp }}/signatures/package.json.sig
+            ${{ runner.temp }}/signatures/baseline.json.sig
+            ${{ runner.temp }}/signatures/receipt.transfer.sig
+            ${{ runner.temp }}/signatures/receipt.release.sig
+            ${{ runner.temp }}/signatures/release.manifest.sig
+          if-no-files-found: error
+          retention-days: 2
