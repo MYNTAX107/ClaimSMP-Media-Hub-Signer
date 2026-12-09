@@ -16,6 +16,11 @@ oder privaten Links eingeben. Die Environment-Freigabe erfolgt anschließend
 durch MYNTAX107 am selben Lauf. Der Signierer kann weder Tags noch Releases
 im privaten Repository anlegen.
 
+Die Automations-Secrets erwarten jeweils den vollständigen mehrzeiligen
+OpenSSH-Privatschlüssel ohne Passphrase. Die verschlüsselten Offline-Schlüssel
+bleiben beim manuellen Verfahren. Der Signierer gibt bei einem unlesbaren oder
+vertauschten Secret ausschließlich einen festen Fehlertext aus.
+
 Beim ersten Einrichten im Environment `release-signing` folgende Werte setzen.
 
 | Art | Name | Inhalt |

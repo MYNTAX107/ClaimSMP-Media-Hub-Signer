@@ -354,8 +354,11 @@ def sign(package, output):
             key = Path(work) / role
             key.touch(mode=0o600)
             key.write_text(secret.rstrip("\n") + "\n")
-            public = subprocess.check_output(["ssh-keygen", "-y", "-P", "", "-f", key],
-                                             stderr=subprocess.DEVNULL, timeout=20).split()
+            try:
+                public = subprocess.check_output(["ssh-keygen", "-y", "-P", "", "-f", key],
+                                                 stderr=subprocess.DEVNULL, timeout=20).split()
+            except subprocess.CalledProcessError:
+                raise Refused("Automation credential requires an unencrypted OpenSSH private key") from None
             require(public[0] == b"ssh-ed25519", "Unexpected signing key type")
             require(public[1] == PUBLIC_KEYS[role], "Signing key does not match approved purpose")
             keys[role] = (key, public[1])
