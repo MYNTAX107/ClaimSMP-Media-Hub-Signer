@@ -45,7 +45,6 @@ jobs:
           name: detached-signatures
           path: |
             ${{ runner.temp }}/signatures/package.json.sig
-            ${{ runner.temp }}/signatures/baseline.json.sig
             ${{ runner.temp }}/signatures/receipt.transfer.sig
             ${{ runner.temp }}/signatures/receipt.release.sig
             ${{ runner.temp }}/signatures/release.manifest.sig

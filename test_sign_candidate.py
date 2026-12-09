@@ -199,10 +199,12 @@ class ArtifactTests(unittest.TestCase):
             root = Path(tmp)
             key_data = {}
             anchors = {}
+            public_keys = {}
             for role in ("transfer", "release"):
                 key = root / role
                 subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key], check=True)
                 key_data[role.upper() + "_SIGNING_KEY"] = key.read_text()
+                public_keys[role] = key.with_suffix(".pub").read_bytes().split()[1]
                 anchors[role] = root / (role + "-allowed")
                 anchors[role].write_text("candidate " + key.with_suffix(".pub").read_text())
             package = root / "payload"
@@ -210,17 +212,21 @@ class ArtifactTests(unittest.TestCase):
             for filename, _, _, _ in signer.SIGNATURES:
                 (package / filename).write_bytes(SECRET_TEXT)
             out = root / "result"
-            with patch.dict(os.environ, key_data):
+            with patch.dict(os.environ, key_data), patch.object(signer, "PUBLIC_KEYS", public_keys):
                 signer.sign(package, out)
+            self.assertFalse((out / "baseline.json.sig").exists())
             self.assertEqual({p.name for p in out.iterdir()}, {row[1] for row in signer.SIGNATURES})
             for filename, sig, namespace, role in signer.SIGNATURES:
                 self.assertNotIn(SECRET_TEXT, (out / sig).read_bytes())
                 subprocess.run(["ssh-keygen", "-Y", "verify", "-I", "candidate", "-f", anchors[role],
                                 "-s", out / sig, "-n", namespace], input=(package / filename).read_bytes(),
                                capture_output=True, check=True)
-            with patch.dict(os.environ, {**key_data, "RELEASE_SIGNING_KEY": key_data["TRANSFER_SIGNING_KEY"]}):
-                with self.assertRaises(signer.Refused):
+            swapped = dict(TRANSFER_SIGNING_KEY=key_data["RELEASE_SIGNING_KEY"],
+                           RELEASE_SIGNING_KEY=key_data["TRANSFER_SIGNING_KEY"])
+            with patch.object(signer, "PUBLIC_KEYS", public_keys), patch.dict(os.environ, swapped):
+                with self.assertRaisesRegex(signer.Refused, "approved purpose"):
                     signer.sign(package, root / "refused")
+            self.assertEqual(list((root / "refused").iterdir()), [])
 
 
 if __name__ == "__main__":

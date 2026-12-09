@@ -43,9 +43,12 @@ REQUIRED = {"package"} | {f"{suite} / {job}" for suite, jobs in JOBS.items() for
 FILES = {"image.tar", "source.bundle", "package.json", "receipt.json", "release.manifest",
          "baseline.json", "release-notes.json"}
 BASELINE = "3d3dff02bc408a7f8dbbdbd6f49f11cfbca22f82"
+PUBLIC_KEYS = {
+    "transfer": b"AAAAC3NzaC1lZDI1NTE5AAAAIDuDzCAISWW6lq+KzrDcaxi466z/qeUysiriAyYualJY",
+    "release": b"AAAAC3NzaC1lZDI1NTE5AAAAIADS0+Kyj4yc94jEz89SgMm66M5FL0FMH2ZBNvjlcTIL",
+}
 SIGNATURES = (
     ("package.json", "package.json.sig", "claimsmp-staging-package-v1", "transfer"),
-    ("baseline.json", "baseline.json.sig", "claimsmp-baseline-provision-v1", "transfer"),
     ("receipt.json", "receipt.transfer.sig", "claimsmp-offline-candidate-v1", "transfer"),
     ("receipt.json", "receipt.release.sig", "claimsmp-offline-candidate-v1", "release"),
     ("release.manifest", "release.manifest.sig", "claimsmp-media-hub", "release"),
@@ -351,9 +354,13 @@ def sign(package, output):
             key = Path(work) / role
             key.touch(mode=0o600)
             key.write_text(secret.rstrip("\n") + "\n")
-            public = subprocess.check_output(["ssh-keygen", "-y", "-P", "", "-f", key],
-                                             stderr=subprocess.DEVNULL, timeout=20).split()
+            try:
+                public = subprocess.check_output(["ssh-keygen", "-y", "-P", "", "-f", key],
+                                                 stderr=subprocess.DEVNULL, timeout=20).split()
+            except subprocess.CalledProcessError:
+                raise Refused("Automation credential requires an unencrypted OpenSSH private key") from None
             require(public[0] == b"ssh-ed25519", "Unexpected signing key type")
+            require(public[1] == PUBLIC_KEYS[role], "Signing key does not match approved purpose")
             keys[role] = (key, public[1])
         require(keys["release"][1] != keys["transfer"][1], "Signing keys must be distinct")
         for filename, signature, namespace, role in SIGNATURES:

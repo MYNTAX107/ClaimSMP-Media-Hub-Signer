@@ -1,7 +1,7 @@
 # ClaimSMP Media Hub Signer
 
 Dieser öffentliche Signierer prüft einen explizit ausgewählten Kandidaten
-aus dem privaten Media-Hub-Repository und gibt ausschließlich fünf
+aus dem privaten Media-Hub-Repository und gibt ausschließlich vier
 OpenSSH-Signaturen zurück. Ausgaben enthalten Statusklassen ohne private
 GitHub-Antworten, Pfade, Changelog, URLs oder Paketdetails.
 
@@ -15,6 +15,11 @@ Dispatch-Metadaten zu behandeln. Keine Zugangsdaten, Versionsbeschreibungen
 oder privaten Links eingeben. Die Environment-Freigabe erfolgt anschließend
 durch MYNTAX107 am selben Lauf. Der Signierer kann weder Tags noch Releases
 im privaten Repository anlegen.
+
+Die Automations-Secrets erwarten jeweils den vollständigen mehrzeiligen
+OpenSSH-Privatschlüssel ohne Passphrase. Die verschlüsselten Offline-Schlüssel
+bleiben beim manuellen Verfahren. Der Signierer gibt bei einem unlesbaren oder
+vertauschten Secret ausschließlich einen festen Fehlertext aus.
 
 Beim ersten Einrichten im Environment `release-signing` folgende Werte setzen.
 
@@ -56,7 +61,7 @@ GitHub-Runner liegt jenseits dieser Grenze. GitHub-hosted Runner
 verarbeiten private Daten im öffentlichen Workflow-Kontext.
 
 Keine private Datei als Actions-Artefakt, Cache oder Job-Summary
-ausgeben. Die fünf öffentlichen Signaturen enthalten die Signaturen
+ausgeben. Die Baseline-Provisionierung verwendet weiterhin die gesonderte manuelle Offline-Signatur. Die vier öffentlichen Signaturen enthalten die Signaturen
 und die zugehörigen öffentlichen Schlüssel, keine signierten Nutzdaten.
 Sie werden nach zwei Tagen zur automatischen Löschung vorgesehen.
 Die private Veröffentlichung führt danach die bestehende vollständige
